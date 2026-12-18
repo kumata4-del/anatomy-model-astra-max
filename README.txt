@@ -1,5 +1,7 @@
 ﻿AnatoLab　3D人体解剖アトラス
 
+▶ ブラウザで開く（ワンクリック）: https://kumata4-del.github.io/anatomy-model-astra-max/
+
 ■ 開く
 このフォルダの index.html を Microsoft Edge または Chrome で開きます。
 assets フォルダは index.html と同じ場所に置いてください。インストールやサーバーは不要です。

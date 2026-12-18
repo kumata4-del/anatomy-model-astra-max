@@ -1,0 +1,107 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<meta name="theme-color" content="#ffffff">
+<title>AnatoLab — 3D人体解剖アトラス</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/icons.js"></script>
+<script defer src="assets/parts.js"></script>
+<script defer src="assets/three.min.js"></script>
+<script defer src="assets/meshopt.js"></script>
+<script defer src="assets/body.js"></script>
+<script defer src="assets/software.js"></script>
+<script defer src="assets/viewer.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="assets/logo.svg" width="38" height="38" alt="">Anato<span>Lab</span></div>
+  <nav aria-label="学習メニュー">
+    <button id="atlas" class="current"><i data-i="cube"></i><span>3Dアトラス</span></button>
+    <button id="saved" aria-label="ブックマーク"><i data-i="bookmark"></i><span>ブックマーク</span><b id="saved-count" hidden></b></button>
+    <button id="test" aria-label="確認テスト"><i data-i="quiz"></i><span>確認テスト</span></button>
+  </nav>
+  <div class="utilities">
+    <button id="help" aria-label="使い方"><i data-i="help"></i><span>使い方</span></button>
+    <button id="fullscreen" title="全画面表示" aria-label="全画面表示"><i data-i="full"></i></button>
+  </div>
+</header>
+<main>
+  <div id="scrim" hidden></div>
+  <aside id="sidebar" aria-label="部位選択">
+    <div class="side-top">
+      <div class="row"><h2>部位一覧</h2><span id="total"></span><button class="mobile-icon" id="hide-list" aria-label="部位一覧を閉じる"><i data-i="close"></i></button></div>
+      <label class="search"><i data-i="find" data-size="18"></i><input type="search" id="search" autocomplete="off" placeholder="部位名で検索" aria-label="部位名で検索"><kbd>/</kbd></label>
+    </div>
+    <div id="tree"></div>
+    <footer>
+      <button id="review"><span><i data-i="book" data-size="18"></i>学習の進捗</span><span id="score"></span></button>
+      <div class="meter"><div id="learned-fill"></div></div>
+      <button id="sources"><i data-i="info" data-size="15"></i>出典・クレジット</button>
+    </footer>
+  </aside>
+  <section id="stage" aria-label="3D人体模型">
+    <div id="loading" role="status">模型を準備しています…</div>
+    <canvas id="model" aria-label="人体模型。ドラッグで回転、右ドラッグで移動、ホイールで拡大縮小。矢印キーでも回転できます。" tabindex="0"></canvas>
+    <div id="markers"></div>
+    <div id="tooltip" hidden></div>
+    <div class="stage-top">
+      <button class="mobile-icon float" id="show-list" aria-label="部位一覧を開く"><i data-i="list"></i></button>
+      <button class="float" id="turn" title="反対側から見る" aria-label="背面へ"><i data-i="spin" data-size="19"></i><span>背面へ</span></button>
+      <div class="float" id="layers" aria-label="表示する系統">
+        <button data-layer="0" class="active"><i data-i="organs"></i>臓器</button>
+        <button data-layer="1"><i data-i="muscle"></i>筋肉</button>
+        <button data-layer="2"><i data-i="bone"></i>骨格</button>
+      </div>
+      <button class="float" id="labels" aria-label="ラベル表示" title="ラベル表示" aria-pressed="true"><i data-i="label" data-size="17"></i><span>ラベル</span><span class="switch"></span></button>
+    </div>
+    <div id="fallback" hidden>3D表示を利用できません。部位一覧から解説を読めます。</div>
+    <div id="action-bar" class="float">
+      <div class="menu-wrap">
+        <button id="region" aria-haspopup="true" aria-expanded="false"><i data-i="body"></i><span>上半身</span><i data-i="down" data-size="14"></i></button>
+        <div class="popup float" hidden id="regions"><button data-region="whole">全身</button><button data-region="upper">上半身</button><button data-region="lower">下半身</button></div>
+      </div>
+      <div class="sep"></div>
+      <button id="rotate" title="ドラッグで回転" aria-label="回転" aria-pressed="true"><i data-i="rotate" data-size="22"></i></button>
+      <button id="pan" title="ドラッグで移動" aria-label="移動" aria-pressed="false"><i data-i="hand"></i></button>
+      <div class="sep"></div>
+      <button id="zoomout" title="縮小" aria-label="縮小"><i data-i="minus"></i></button>
+      <button id="zoomin" title="拡大" aria-label="拡大"><i data-i="plus"></i></button>
+      <div class="sep"></div>
+      <button id="focus-part" title="選択部位を中心に表示" aria-label="選択部位を中心に表示"><i data-i="focus"></i></button>
+      <button id="reset" title="初期表示に戻す" aria-label="初期表示に戻す"><i data-i="reset" data-size="19"></i></button>
+    </div>
+    <div class="stage-tip"><i data-i="mouse" data-size="15"></i><span>ドラッグで回転</span><em></em><span>スクロールで拡大・縮小</span></div>
+  </section>
+  <article id="details" aria-label="部位の解説">
+    <div class="part-head">
+      <div class="row"><span id="category"></span>
+        <button id="mark" class="iconbtn" title="ブックマークに追加" aria-label="ブックマークに追加"><i data-i="bookmark" data-size="22"></i></button>
+        <button id="toggle-info" class="mobile-icon" aria-label="解説を開閉"><i data-i="up"></i></button>
+      </div>
+      <div class="title-row"><h1 id="part-name"></h1><span id="english"></span></div>
+    </div>
+    <div id="specimen">
+      <canvas id="preview" aria-label="選択した部位の模型。ドラッグで回転できます。"></canvas>
+      <button id="side" type="button" hidden></button>
+      <span class="spin"><i data-i="spin" data-size="20"></i>360°</span>
+      <button class="iconbtn" id="expand" title="個別模型を拡大" aria-label="個別模型を拡大"><i data-i="expand"></i></button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="解説の種類">
+      <button role="tab" data-tab="0" aria-selected="true">概要</button>
+      <button role="tab" data-tab="1" aria-selected="false">構造・機能</button>
+      <button role="tab" data-tab="2" aria-selected="false">臨床</button>
+    </div>
+    <div id="content" role="tabpanel" tabindex="0"></div>
+    <div class="learn-area"><button id="learn" class="primary"></button></div>
+  </article>
+</main>
+<dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button id="close" class="iconbtn" aria-label="閉じる"><i data-i="close"></i></button></div><div id="dialog-body"></div></dialog>
+<div role="status" id="toast" hidden></div>
+<noscript>このアトラスを使うには、ブラウザーで JavaScript を有効にしてください。</noscript>
+</body>
+</html>
+
